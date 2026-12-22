@@ -2,14 +2,20 @@ import { useState } from 'react';
 
 const STATUS_OPTIONS = ['Applied', 'Interview', 'Selected', 'Rejected'];
 
-const getTodayDate = () => new Date().toISOString().split('T')[0];
+const getTodayDate = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
 
 const buildInitialState = (editingApp) => ({
   companyName: editingApp?.companyName || '',
   role: editingApp?.role || '',
   location: editingApp?.location || '',
   appliedDate: editingApp?.appliedDate
-    ? editingApp.appliedDate.split('T')[0]
+    ? String(editingApp.appliedDate).split('T')[0]
     : getTodayDate(),
   status: editingApp?.status || 'Applied',
   notes: editingApp?.notes || '',
@@ -23,10 +29,12 @@ function ApplicationForm({ editingApp, onSave, onCancelEdit, isSubmitting }) {
   const handleChange = (event) => {
     const { name, value } = event.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+    if (validationError) setValidationError('');
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (isSubmitting) return;
 
     if (!formData.companyName.trim()) {
       setValidationError('Please enter the company name.');

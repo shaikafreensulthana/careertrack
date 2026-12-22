@@ -2,10 +2,13 @@ const FILTER_STATUSES = ['All', 'Applied', 'Interview', 'Selected', 'Rejected'];
 
 const formatDate = (dateValue) => {
   if (!dateValue) return '-';
-  return new Date(dateValue).toLocaleDateString('en-IN', {
+  const date = new Date(dateValue);
+  if (Number.isNaN(date.getTime())) return '-';
+  return date.toLocaleDateString('en-IN', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
+    timeZone: 'UTC',
   });
 };
 
@@ -81,8 +84,8 @@ function ApplicationList({
                   <td>{app.location || '-'}</td>
                   <td>{formatDate(app.appliedDate)}</td>
                   <td>
-                    <span className={`badge badge-${app.status.toLowerCase()}`}>
-                      {app.status}
+                    <span className={`badge badge-${(app.status || 'Applied').toLowerCase()}`}>
+                      {app.status || 'Applied'}
                     </span>
                   </td>
                   <td className="notes-cell">{app.notes || '-'}</td>

@@ -9,6 +9,23 @@ import {
   updateApplication,
 } from '../services/applicationService';
 
+// Match backend sort order: appliedDate DESC, then createdAt DESC
+const sortApplications = (list) =>
+  [...list].sort((a, b) => {
+    const dateDiff =
+      new Date(b.appliedDate || 0).getTime() - new Date(a.appliedDate || 0).getTime();
+    if (dateDiff !== 0) return dateDiff;
+    return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+  });
+
+const getApiErrorMessage = (error, fallbackMessage) => {
+  if (error.response?.data?.message) return error.response.data.message;
+  if (!error.response) {
+    return 'Could not connect to the backend server. Make sure backend is running on port 5000 and MongoDB is connected.';
+  }
+  return fallbackMessage;
+};
+
 // Main Dashboard page managing state, API calls, search, and filtering
 function Dashboard() {
   const [applications, setApplications] = useState([]);
@@ -27,11 +44,17 @@ function Dashboard() {
         setIsLoading(true);
         setErrorMessage('');
         const data = await getApplications();
-        setApplications(data);
+        if (!Array.isArray(data)) {
+          throw new Error('Unexpected response format from backend server.');
+        }
+        setApplications(sortApplications(data));
       } catch (error) {
         setErrorMessage(
-          error.response?.data?.message ||
-            'Could not connect to the backend server. Make sure backend is running on port 5000.'
+          getApiErrorMessage(
+            error,
+            error.message ||
+              'Could not load applications. Make sure backend is running on port 5000.'
+          )
         );
       } finally {
         setIsLoading(false);
@@ -51,19 +74,19 @@ function Dashboard() {
       if (editingApp) {
         const updated = await updateApplication(editingApp._id, formData);
         setApplications((prev) =>
-          prev.map((app) => (app._id === updated._id ? updated : app))
+          sortApplications(prev.map((app) => (app._id === updated._id ? updated : app)))
         );
         setEditingApp(null);
         setSuccessMessage(`Updated application for ${updated.companyName}.`);
       } else {
         const created = await createApplication(formData);
-        setApplications((prev) => [created, ...prev]);
+        setApplications((prev) => sortApplications([created, ...prev]));
         setSuccessMessage(`Added application for ${created.companyName}.`);
       }
       return true;
     } catch (error) {
       setErrorMessage(
-        error.response?.data?.message || 'Failed to save application. Please try again.'
+        getApiErrorMessage(error, 'Failed to save application. Please try again.')
       );
       return false;
     } finally {
@@ -97,14 +120,14 @@ function Dashboard() {
       setSuccessMessage(`Deleted application for ${companyName}.`);
     } catch (error) {
       setErrorMessage(
-        error.response?.data?.message || 'Failed to delete application.'
+        getApiErrorMessage(error, 'Failed to delete application.')
       );
     }
   };
 
   // Filter applications by company name and selected status
   const filteredApplications = applications.filter((app) => {
-    const matchesSearch = app.companyName
+    const matchesSearch = (app.companyName || '')
       .toLowerCase()
       .includes(searchTerm.trim().toLowerCase());
     const matchesStatus =
