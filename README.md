@@ -122,9 +122,14 @@ Open `http://localhost:5173` in your browser.
 
 ## Screenshots
 
-*(Add screenshots of your running application here before submitting, e.g.:)*
-- `screenshots/dashboard.png` — Dashboard & Application Table
-- `screenshots/edit-form.png` — Editing an Application
+### Dashboard Summary & Add Application Form
+![CareerTrack Dashboard Summary](screenshots/dashboard-summary.png)
+
+### Saved Applications Table
+![CareerTrack Applications Table](screenshots/applications-table.png)
+
+### MongoDB Atlas Cluster
+![MongoDB Atlas Cluster0 Active](screenshots/mongodb-atlas.png)
 
 ---
 
